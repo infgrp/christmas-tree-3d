@@ -45,19 +45,26 @@ export function makeTerrain(land, uniforms) {
   }
   const mat = new THREE.MeshLambertMaterial();
   mat.onBeforeCompile = s => {
-    s.uniforms.uTime = uniforms.uTime; s.uniforms.uPool = uniforms.uPool; s.uniforms.tN = { value: detail };
+    s.uniforms.uTime = uniforms.uTime; s.uniforms.uRig = uniforms.uRig; s.uniforms.uPool = uniforms.uPool; s.uniforms.tN = { value: detail };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position; vN=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vN; uniform float uTime; uniform vec3 uPool; uniform sampler2D tN; float gSnow; float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vN; uniform float uTime; uniform vec3 uPool; uniform sampler2D tN; uniform vec4 uRig; float gSnow, gTrack; float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }')
       .replace('#include <color_fragment>', `
         float far=length(vW-cameraPosition);
         float br=texture2D(tN,vW.xz*.013+vW.y*.008).r, st=texture2D(tN,vec2(vW.x*.006+vW.z*.006,vW.y*.07)).r;
         gSnow=smoothstep(.24,.44,normalize(vN).y+(br-.5)*.40+(st-.5)*.22);
-        vec3 rock=mix(vec3(.028,.055,.13),vec3(.11,.17,.31),st*br*2.4);
+        vec3 rock=mix(vec3(.040,.055,.095),vec3(.19,.22,.30),st*br*2.4);
         vec3 snowC=mix(vec3(.66,.78,.96),vec3(.93,.96,1.),smoothstep(.55,1.,normalize(vN).y));
-        diffuseColor.rgb=mix(rock,snowC,gSnow);`)
+        diffuseColor.rgb=mix(rock,snowC,gSnow);
+        // 썰매 날과 발굽이 눈에 남긴 자국
+        vec2 off=vW.xz-uRig.xy, lp=vec2(off.x*uRig.z-off.y*uRig.w,off.x*uRig.w+off.y*uRig.z)/1.3;
+        lp.y+=.0035*max(0.,-lp.x)*lp.x+(br-.5)*.25*smoothstep(-4.,-12.,lp.x);
+        float lane=smoothstep(-62.,-34.,lp.x)*(1.-smoothstep(-4.6,-3.2,lp.x)), rut=abs(abs(lp.y)-1.32);
+        vec2 hc=vec2(fract(lp.x*.9+step(0.,lp.y)*.5)-.5,abs(abs(lp.y)-1.0)-.16); float hoof=1.-smoothstep(.09,.17,length(hc*vec2(.9,1.2)));
+        gTrack=lane*max((1.-smoothstep(.07,.17,rut)),hoof*.8);
+        diffuseColor.rgb*=1.-gTrack*vec3(.46,.38,.24); diffuseColor.rgb*=1.+lane*.10*(smoothstep(.15,.2,rut)-smoothstep(.2,.34,rut));`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        { vec2 gr=(texture2D(tN,vW.xz*.05).gb-.5)*.9+(texture2D(tN,vW.xz*.013).gb-.5)*.8;
+        { vec2 gr=(texture2D(tN,vW.xz*.05).gb-.5)*.9+(texture2D(tN,vW.xz*.013).gb-.5)*.9+(texture2D(tN,vW.zx*.21).gb-.5)*.55*exp(-far*.02)+vec2(dFdx(gTrack),dFdy(gTrack))*.6;
           normal=normalize(normal-(viewMatrix*vec4(gr.x,0.,gr.y,0.)).xyz*(.25+.75*exp(-far*.012))); }`)
       .replace('#include <emissivemap_fragment>', `
         { float d=length(vW.xz);
@@ -100,17 +107,17 @@ export const branchMap = new THREE.TextureLoader().load(branchURL);
 branchMap.anisotropy = 8;
 
 /** 바늘잎 재질. 같은 가지 그림에 색만 바꿔 입힌다 */
-export function foliage({ dark, light, snow, glow = 0 }) {
+export function foliage({ dark, light, snow, glow = 0, base = .35 }) {
   const mat = new THREE.MeshLambertMaterial({ map: branchMap, alphaTest: .42, side: THREE.DoubleSide });
-  const u = { cDark: { value: new THREE.Color(dark) }, cLight: { value: new THREE.Color(light) }, uSnow: { value: snow }, uGlow: { value: glow } };
+  const u = { cDark: { value: new THREE.Color(dark) }, cLight: { value: new THREE.Color(light) }, uSnow: { value: snow }, uGlow: { value: glow }, uBase: { value: base } };
   mat.userData.u = u;
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 cDark,cLight; uniform float uSnow,uGlow;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 cDark,cLight; uniform float uSnow,uGlow,uBase;')
       .replace('#include <map_fragment>', `
         vec4 t=texture2D(map,vMapUv); float tip=smoothstep(.0,.85,vMapUv.x);
         diffuseColor.rgb=mix(cDark,cLight,t.r*(.25+.75*tip));
-        diffuseColor.rgb*=.35+.65*tip;`)
+        diffuseColor.rgb*=uBase+(1.-uBase)*tip;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.89,1.),smoothstep(1.-uSnow,1.25-uSnow,t.g)*(.3+.7*tip));
         diffuseColor.a=t.a;`)
@@ -132,39 +139,48 @@ export function branchCard(seg = 4, bend = .22, fold = .1) {
   g.computeVertexNormals(); return g;
 }
 
-function nearSpruce() {
-  const r = rng(5), parts = [];
-  for (let w = 0; w < 11; w++) {
-    const t = w / 11, k = Math.max(4, Math.round(8 - t * 4)), len = .27 * Math.pow(1 - t, .85) + .025;
+function nearSpruce(seed = 5, rows = 12) { // 가문비나무: 아래로 처진 긴 가지, 위로 갈수록 솟는 짧은 가지
+  const r = rng(seed), parts = [];
+  for (let w = 0; w < rows; w++) {
+    const t = w / rows, k = Math.max(4, Math.round(8 - t * 4)), len = .25 * Math.pow(1 - t, .8) + .022;
     for (let i = 0; i < k; i++) {
-      const g = branchCard(2, .3, .12), m = new THREE.Matrix4();
-      const L = len * (.85 + r() * .3);
-      g.scale(L, L, L * .95); g.rotateX((r() - .5) * .5); g.rotateZ(-.22 - .35 * (1 - t));
-      g.translate(0, .1 + t * .87 + r() * .02, 0); g.rotateY(i / k * TAU + w * 2.4 + r() * .3);
+      const L = len * (.72 + r() * .5), g = branchCard(1, .20 - t * .12, .16);
+      g.scale(L, L, L * .92); g.rotateX((r() - .5) * .6); g.rotateZ(-.30 * (1 - t) + .35 * t + (r() - .5) * .16);
+      g.translate(0, .06 + t * .90 + r() * .03, 0); g.rotateY(i / k * TAU + w * 2.4 + r() * .4);
       parts.push(plain(g));
     }
   }
+  for (const a of [0, TAU / 4]) { const g = branchCard(1, 0, .1); g.scale(.09, .09, .05); g.rotateZ(TAU / 4); g.translate(0, .935, 0); g.rotateY(a); parts.push(plain(g)); }
   return mergeGeometries(parts);
 }
-function farSpruce() { // 멀리 있는 나무: 톱니 모양 원뿔 다섯 단
-  const pos = [], col = [], r = rng(9), blue = [.07, .20, .52], tip = [.20, .44, .88], snow = [.72, .85, 1];
-  for (let w = 0; w < 5; w++) {
-    const t = w / 5, y0 = .07 + t * .80, y1 = y0 + .30 * (1 - t * .45), R = .24 * (1 - t) + .035, k = 8;
-    for (let i = 0; i < k; i++) {
-      const p = (q, rr, y) => { const a = (i + q) / k * TAU + w * .6; return [Math.cos(a) * rr, y, Math.sin(a) * rr]; };
-      const a = p(0, R * .62, y0 + .035), b = p(.5, R * (.9 + r() * .25), y0 - .02), c = p(1, R * .62, y0 + .035), top = [0, Math.min(1, y1), 0];
-      const m = p(.5, R * .45, lerp(y0, y1, .42));
-      pos.push(...a, ...m, ...b, ...b, ...m, ...c, ...a, ...top, ...m, ...m, ...top, ...c);
-      const s = r() < .5 ? snow : tip;
-      col.push(...blue, ...s, ...tip, ...tip, ...s, ...blue, ...blue, ...snow, ...s, ...s, ...snow, ...blue);
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals(); return g;
+
+/** 멀리 있는 나무: 진짜 나무를 네 그루 찍어 둔 사진을 카메라 쪽으로 세운다 */
+function distantSpruce(renderer) {
+  const N = 4, rt = new THREE.WebGLRenderTarget(1024, 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, anisotropy: 4, samples: 4 });
+  const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-.32 * N, .32 * N, 1.02, -.02, -5, 5), mat = foliage({ dark: 0x14461a, light: 0x78bd42, snow: .44, base: .55 });
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 3.0)); const d = new THREE.DirectionalLight(0xffffff, .5); d.position.set(-1, 2, 2); sc.add(d);
+  for (let i = 0; i < N; i++) { const m = new THREE.Mesh(nearSpruce(21 + i * 7, 13 + i), mat); m.position.x = (i - (N - 1) / 2) * .64; m.scale.set(1.0 + (i % 2) * .15, 1, 1.0); sc.add(m); }
+  const keep = [renderer.toneMapping, renderer.getRenderTarget(), renderer.getClearAlpha()], cc = renderer.getClearColor(new THREE.Color());
+  renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(rt); renderer.setClearColor(0x16331d, 0); renderer.clear(); renderer.render(sc, cam);
+  renderer.toneMapping = keep[0]; renderer.setRenderTarget(keep[1]); renderer.setClearColor(cc, keep[2]);
+  const out = new THREE.MeshLambertMaterial({ color: new THREE.Color(1.30, 1.12, .62), map: rt.texture, alphaTest: .3, side: THREE.DoubleSide });
+  out.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+      float pick=floor(fract(instanceMatrix[3].x*.371+instanceMatrix[3].z*.173)*4.);
+      float flip=fract(instanceMatrix[3].x*.77)<.5?1.:-1.; vMapUv.x=(pick+.5+(uv.x-.5)*flip)*.25;`)
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(0.,1.,0.);')
+      .replace('#include <defaultnormal_vertex>', 'vec3 transformedNormal=normalize((viewMatrix*vec4(position.x*.9,.55,.6,0.)).xyz);')
+      .replace('#include <project_vertex>', `
+        vec3 foot=instanceMatrix[3].xyz; float tall=length(instanceMatrix[1].xyz); vec2 to=normalize(cameraPosition.xz-foot.xz);
+        vec4 mvPosition=viewMatrix*vec4(foot+vec3(to.y,0.,-to.x)*position.x*.64*tall+vec3(0.,position.y*tall*1.04-.02*tall,0.),1.);
+        gl_Position=projectionMatrix*mvPosition;`);
+    // 멀어질수록 잎이 사라지지 않게 알파를 되살린다
+    s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', 'diffuseColor.a*=1.+min(3.,.5*log2(max(1.,length(fwidth(vMapUv*vec2(1024.,512.)))))); if(diffuseColor.a<.3) discard;');
+  };
+  return out;
 }
 
-export function makeForest(land, avoid) {
+export function makeForest(land, avoid, renderer) {
   const n = land.plant_forest(), T = new Float32Array(land.memory.buffer, land.trees_ptr(), n * 6), near = [], far = [];
   for (let i = 0; i < n; i++) {
     const t = T.subarray(i * 6, i * 6 + 6);
@@ -183,12 +199,13 @@ export function makeForest(land, avoid) {
     list.forEach((t, i) => {
       q.setFromAxisAngle(up, t[4]); const w = t[3] * wide * (.9 + t[5] * .25);
       im.setMatrixAt(i, m.compose(new THREE.Vector3(t[0], t[1], t[2]), q, new THREE.Vector3(w, t[3], w)));
-      im.setColorAt(i, c.setRGB(.72 + t[5] * .4, .82 + t[5] * .3, .95 + t[5] * .2));
+      im.setColorAt(i, c.setRGB(.70 + t[5] * .45, .78 + t[5] * .34, .72 + t[5] * .3));
     });
     im.computeBoundingSphere(); im.renderOrder = 1; g.add(im); return im;
   };
-  lay(near, nearSpruce(), foliage({ dark: 0x0b2a6b, light: 0x4f9bff, snow: .62 }), 1.12, true);
-  lay(far, farSpruce(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 1);
+  const spruce = nearSpruce(), leaf = foliage({ dark: 0x14421a, light: 0x74b944, snow: .46, base: .55 });
+  lay(near, spruce, leaf, 1.12, true);
+  lay(far, new THREE.PlaneGeometry(1, 1).translate(0, .5, 0), distantSpruce(renderer), 1);
   g.userData.count = near.length + far.length;
   return g;
 }

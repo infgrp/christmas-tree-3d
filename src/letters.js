@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { TAU } from './util.js';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { starGeo, TREE, radius } from './tree.js';
 
 const EM = 256, PAD = 40, LOCAL = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif';
@@ -14,8 +15,8 @@ const split = s => typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter
 export function makeLetters(land, scene) {
   const size = land.glyph_size(), cv = document.createElement('canvas'); cv.width = cv.height = size;
   const g2 = cv.getContext('2d', { willReadFrequently: true }), cache = new Map();
-  const face = new THREE.MeshStandardMaterial({ color: 0xfff0c9, roughness: .3, metalness: .25, emissive: 0xffcf78, emissiveIntensity: .7 });
-  const side = new THREE.MeshStandardMaterial({ color: 0xc20d20, roughness: .28, metalness: .35, envMapIntensity: 1.4, emissive: 0x7a0410, emissiveIntensity: .8 });
+  const face = new THREE.MeshStandardMaterial({ color: 0xfff0c9, roughness: .22, metalness: .3, emissive: 0xffc566, emissiveIntensity: .55, envMapIntensity: 1.3 });
+  const side = new THREE.MeshStandardMaterial({ color: 0xc20d20, roughness: .18, metalness: .4, envMapIntensity: 1.7, emissive: 0x7a0410, emissiveIntensity: .8 });
   const gold = new THREE.MeshStandardMaterial({ color: 0xffc94d, roughness: .22, metalness: .8, emissive: 0xffa01f, emissiveIntensity: 1.1, flatShading: true });
   const star = starGeo(.42, .43, .3), root = new THREE.Group(); scene.add(root);
 
@@ -29,7 +30,7 @@ export function makeLetters(land, scene) {
     g2.clearRect(0, 0, size, size); g2.save(); g2.fillStyle = '#fff'; g2.translate(PAD + m.actualBoundingBoxLeft * fit, PAD + EM * .9); g2.scale(fit, fit); g2.fillText(ch, 0, 0); g2.restore();
     const px = g2.getImageData(0, 0, size, size).data, mask = new Uint8Array(land.memory.buffer, land.mask_ptr(), size * size);
     for (let i = 0; i < mask.length; i++) mask[i] = px[i * 4 + 3];
-    const n = land.trace_glyph(size, size, .35), len = new Uint32Array(land.memory.buffer, land.loops_ptr(), n).slice(), all = new Float32Array(land.memory.buffer, land.outline_ptr(), len.reduce((a, b) => a + b, 0) * 2).slice();
+    const n = land.trace_glyph(size, size, 4, .2), len = new Uint32Array(land.memory.buffer, land.loops_ptr(), n).slice(), all = new Float32Array(land.memory.buffer, land.outline_ptr(), len.reduce((a, b) => a + b, 0) * 2).slice();
     const x0 = PAD + m.actualBoundingBoxLeft * fit + m.width * fit / 2, y0 = PAD + EM * .9 - EM * .36, outer = [], holes = [];
     for (let i = 0, o = 0; i < n; o += len[i++]) {
       const p = []; for (let k = 0; k < len[i]; k++) p.push(new THREE.Vector2((all[(o + k) * 2] - x0) / EM / fit, (y0 - all[(o + k) * 2 + 1]) / EM / fit));
@@ -37,7 +38,7 @@ export function makeLetters(land, scene) {
     }
     outer.sort((a, b) => a.area - b.area);
     for (const h of holes) outer.find(o => inside(h[0], o.p))?.s.holes.push(new THREE.Path(h)); // 구멍은 자신을 감싸는 가장 작은 획에
-    const geo = outer.length ? new THREE.ExtrudeGeometry(outer.map(o => o.s), { depth: .2, bevelEnabled: true, bevelThickness: .045, bevelSize: .034, bevelOffset: -.004, bevelSegments: 2, curveSegments: 1 }).translate(0, 0, -.1) : null;
+    const geo = outer.length ? round(new THREE.ExtrudeGeometry(outer.map(o => o.s), { depth: .08, bevelEnabled: true, bevelThickness: .105, bevelSize: .055, bevelOffset: -.026, bevelSegments: 6, curveSegments: 1 }).translate(0, 0, -.04)) : null;
     const r = { geo, w: Math.max(.3, adv) }; cache.set(ch, r); return r;
   }
 
@@ -85,5 +86,11 @@ export function makeLetters(land, scene) {
     finish() { for (const it of items) { gsap.killTweensOf(it.pop); it.pop.k = 1; } }, // 점검용: 등장 효과를 끝낸다
     get phase() { return phase; }, set phase(v) { phase = v; },
   };
+}
+/** 모서리의 법선을 이어 붙여 각진 면이 보이지 않게 한다. 앞뒤 판은 평평하게 둔다 */
+function round(geo) {
+  const g = toCreasedNormals(geo, 1.0), lid = g.groups.filter(q => q.materialIndex === 0), n = g.attributes.normal, p = g.attributes.position;
+  for (const { start, count } of lid) for (let i = start; i < start + count; i++) n.setXYZ(i, 0, 0, Math.sign(p.getZ(i)));
+  return g;
 }
 function inside(p, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; }

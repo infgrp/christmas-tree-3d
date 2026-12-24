@@ -2,7 +2,10 @@
 //!  1) 산등성이 지형: 능선 노이즈 + 물방울 침식
 //!  2) 침엽수 숲 배치: 경사와 고도를 보고 심는다
 //!  3) 눈보라: 눈송이 수만 개의 바람·낙하·착지를 프레임마다 계산
+//!  4) 글자 윤곽선 따기, 5) 산타와 순록을 빚는 조각 엔진(sculpt.rs)
 #![allow(static_mut_refs)]
+
+mod sculpt;
 
 const N: usize = 512; // 지형 격자 한 변
 const SIZE: f32 = 1100.0; // 지형 한 변의 길이
@@ -296,10 +299,11 @@ pub extern "C" fn loops_ptr() -> *const u32 { unsafe { LOOPS.as_ptr() } }
 /// 고리 수를 돌려주고, 고리마다 점 개수는 LOOPS, 좌표는 OUTLINE에 차례로 담는다.
 /// 바깥 고리와 구멍은 도는 방향이 서로 반대다.
 #[no_mangle]
-pub extern "C" fn trace_glyph(w: usize, h: usize, tolerance: f32) -> usize {
+pub extern "C" fn trace_glyph(w: usize, h: usize, soften: usize, tolerance: f32) -> usize {
     if w < 2 || h < 2 || w > GLYPH || h > GLYPH { return 0; }
-    let mask = unsafe { &MASK[..w * h] };
-    let (loops, pts) = trace(mask, w, h, tolerance);
+    let mut mask = unsafe { MASK[..w * h].to_vec() };
+    for _ in 0..3 { blur(&mut mask, w, h, soften); } // 상자 흐림 세 번 = 가우스 흐림. 뾰족한 모서리가 둥글어진다
+    let (loops, pts) = trace(&mask, w, h, tolerance);
     let mut k = 0;
     unsafe {
         for (i, p) in pts.iter().enumerate() {
@@ -312,6 +316,22 @@ pub extern "C" fn trace_glyph(w: usize, h: usize, tolerance: f32) -> usize {
 }
 
 type P = (f32, f32);
+
+fn blur(m: &mut [u8], w: usize, h: usize, r: usize) {
+    if r == 0 { return; }
+    let mut line = |start: usize, step: usize, n: usize| {
+        let src: Vec<u32> = (0..n).map(|i| m[start + i * step] as u32).collect();
+        let mut sum: u32 = src[..r.min(n)].iter().sum();
+        let size = 2 * r as u32 + 1;
+        for i in 0..n {
+            if i + r < n { sum += src[i + r]; }
+            if i > r { sum -= src[i - r - 1]; }
+            m[start + i * step] = ((sum + size / 2) / size) as u8;
+        }
+    };
+    for y in 0..h { line(y * w, 1, w); }
+    for x in 0..w { line(x, w, h); }
+}
 
 fn trace(mask: &[u8], w: usize, h: usize, tolerance: f32) -> (Vec<usize>, Vec<P>) {
     const ISO: f32 = 127.5;
@@ -410,6 +430,17 @@ mod tests {
         assert_eq!(a.len(), 2);
         assert!(a[0].1 * a[1].1 < 0.0 && a[0].1 < 0.0, "{a:?}");
         assert!((a[0].1.abs() - 5026.0).abs() < 90.0 && (a[1].1.abs() - 1256.0).abs() < 60.0, "{a:?}");
+    }
+    #[test]
+    fn blur_rounds_corners_but_keeps_edges() {
+        let mut m: Vec<u8> = (0..100 * 100).map(|k| if (20..80).contains(&(k % 100)) && (20..80).contains(&(k / 100)) { 255 } else { 0 }).collect();
+        for _ in 0..3 { blur(&mut m, 100, 100, 3); }
+        let (loops, pts) = trace(&m, 100, 100, 0.2);
+        assert_eq!(loops.len(), 1);
+        let left = pts.iter().map(|p| p.0).fold(1e3, f32::min);
+        let corner = pts.iter().map(|p| p.0 + p.1).fold(1e3, f32::min);
+        assert!((left - 19.5).abs() < 0.3, "곧은 변이 밀렸다: {left}");
+        assert!(corner > 40.5, "모서리가 그대로다: {corner}");
     }
     #[test]
     fn diagonal_touch_and_border_stay_closed() {

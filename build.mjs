@@ -16,7 +16,7 @@ async function step(name, src, out, job) {
 mkdirSync('gen', { recursive: true });
 
 await Promise.all([
-  step('Rust', ['rust/src/lib.rs', 'rust/Cargo.toml'], ['gen/winter.wasm'], async () => {
+  step('Rust', ['rust/src/lib.rs', 'rust/src/sculpt.rs', 'rust/Cargo.toml'], ['gen/winter.wasm'], async () => {
     await run('cargo', ['build', '--release', '--target', 'wasm32-unknown-unknown', '--manifest-path', 'rust/Cargo.toml', '--target-dir', 'target']);
     copyFileSync('target/wasm32-unknown-unknown/release/winter.wasm', 'gen/winter.wasm');
   }),

@@ -4,7 +4,7 @@ import gsap from 'gsap';
 
 interface Leg { hip: THREE.Object3D; knee: THREE.Object3D }
 interface Deer { root: THREE.Object3D; legs: Leg[]; head: THREE.Object3D; phase: number }
-interface Santa { root: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL: THREE.Object3D; armR: THREE.Object3D; head: THREE.Object3D; body: THREE.Object3D }
+interface Santa { elbowL: THREE.Object3D; elbowR: THREE.Object3D; kneeL: THREE.Object3D; kneeR: THREE.Object3D; root: THREE.Object3D; legL: THREE.Object3D; legR: THREE.Object3D; armL: THREE.Object3D; armR: THREE.Object3D; head: THREE.Object3D; body: THREE.Object3D }
 interface Rig { root: THREE.Group; santa: Santa; deer: Deer[] }
 type Spark = (p: THREE.Vector3, v: THREE.Vector3) => void;
 type State = 'rest' | 'boarding' | 'flying' | 'landing';
@@ -63,8 +63,11 @@ export class Choreo {
     const breathe = Math.sin(t * 1.9);
     s.body.scale.set(1 + breathe * .008, 1 + breathe * .006, 1 + breathe * .012);
     s.legL.rotation.x = s.legR.rotation.x = -1.45 * sit;
-    const wave = Math.sin(t * 6.2);
-    s.armR.rotation.set(-1.15 * sit, 0, THREE.MathUtils.lerp(2.25 + wave * .3, .12, sit));
+    s.kneeL.rotation.x = s.kneeR.rotation.x = 1.25 * sit;
+    const wave = Math.sin(t * 5.2);
+    s.elbowR.rotation.set(-.55 * sit, 0, (.55 + wave * .28) * (1 - sit));
+    s.elbowL.rotation.set(THREE.MathUtils.lerp(-.35, -.55, sit), 0, .12 * (1 - sit));
+    s.armR.rotation.set(-1.15 * sit, 0, THREE.MathUtils.lerp(1.95 + wave * .1, .12, sit));
     s.armL.rotation.set(THREE.MathUtils.lerp(-.12, -1.15, sit), 0, THREE.MathUtils.lerp(-.38, -.12, sit));
     s.head.rotation.set(-.05 + breathe * .02, Math.sin(t * .6) * .16 * (1 - sit), wave * .025 * (1 - sit));
 
