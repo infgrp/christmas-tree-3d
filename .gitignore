@@ -1,0 +1,4 @@
+node_modules/
+target/
+gen/_check.png
+__pycache__/
