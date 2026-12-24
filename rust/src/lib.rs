@@ -5,7 +5,10 @@
 //!  4) 글자 윤곽선 따기, 5) 산타와 순록을 빚는 조각 엔진(sculpt.rs)
 #![allow(static_mut_refs)]
 
+mod relief;
 mod sculpt;
+
+pub fn height_grid() -> &'static [f32] { unsafe { &HEIGHT } }
 
 const N: usize = 512; // 지형 격자 한 변
 const SIZE: f32 = 1100.0; // 지형 한 변의 길이
@@ -205,7 +208,7 @@ pub extern "C" fn plant_forest() -> usize {
             // 뒤쪽은 트리 가까이까지, 카메라가 도는 앞쪽은 멀리서부터
             let inner = 62.0 + 58.0 * smooth(-45.0, 5.0, z);
             if r < inner + 9.0 * noise(x * 0.05, z * 0.05) { continue; }
-            let y = height_at(x, z);
+            let y = relief::fine_at(x, z);
             let sx = height_at(x + 3.0, z) - height_at(x - 3.0, z);
             let sz = height_at(x, z + 3.0) - height_at(x, z - 3.0);
             let slope = (sx * sx + sz * sz).sqrt() / 6.0;

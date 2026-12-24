@@ -35,6 +35,6 @@ void main(){
 #else
   float px=s*uScale/max(.1,-mv.z);
   vC*=min(1.,px/2.2);            // 멀어서 한 점보다 작아지면 밝기로 줄인다
-  gl_PointSize=clamp(px,2.2,140.);
+  gl_PointSize=clamp(px,2.2,uScale*.2);
 #endif
 }

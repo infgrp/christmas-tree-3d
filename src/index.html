@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>거대한 크리스마스 트리</title>
-<meta name="claude:search" content="눈 덮인 산등성이와 초록 침엽수 숲 한가운데 선 거대한 크리스마스 트리 3D 장면. 산타클로스가 손을 흔들고, 선물을 가득 실은 썰매와 순록이 트리를 돌아 날아오른다. 함박눈이 펑펑 내리고, 전구 색과 눈보라, 선물 떨어뜨리기, 오르골 음악을 버튼으로 바꾼다. 입력한 글은 입체 글자가 되어 트리 둘레를 돈다. Interactive 3D Christmas tree scene with Santa, sleigh, reindeer and heavy snow.">
+<meta name="claude:search" content="눈 덮인 산등성이와 초록 침엽수 숲 한가운데 선 거대한 크리스마스 트리 3D 장면. 산타클로스가 손을 흔들고, 선물을 가득 실은 썰매와 순록이 트리를 돌아 날아오른다. 함박눈이 펑펑 내리고, 전구 색과 눈보라, 선물 떨어뜨리기, 캐럴을 버튼으로 바꾼다. 썰매가 떠나면 탄 사람의 눈으로 풍경을 내려다본다. 입력한 글은 유리 글자가 되어 트리 둘레를 돈다. Interactive 3D Christmas tree scene with Santa, sleigh, reindeer and heavy snow.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
 /*CSS*/
 </style>
@@ -13,6 +13,7 @@
 <body>
 <canvas id="three" aria-label="눈 내리는 산속의 거대한 크리스마스 트리와 산타의 썰매"></canvas>
 <canvas id="babylon" aria-hidden="true"></canvas>
+<div id="veil" aria-hidden="true"></div>
 <div id="load"><p id="msg" role="status">눈 구름을 모으는 중</p><div><i id="bar"></i></div></div>
 <h1>거대한 크리스마스 트리</h1>
 <form id="write">
@@ -26,6 +27,7 @@
   <button id="light">전구: 색색</button>
   <button id="storm" aria-pressed="false">눈보라</button>
   <button id="music" aria-pressed="false">음악 켜기</button>
+  <button id="full" aria-pressed="false">전체 화면</button>
   <button id="hide">화면만 보기</button>
 </nav>
 <script type="module">

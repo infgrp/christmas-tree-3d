@@ -2,14 +2,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, std, put, bake, halo, plain, TAU } from './util.js';
-import papersURL from '../gen/papers.png';
+import { detail } from './land.js';
+import papersURL from '../gen/papers.webp';
 
 const V = (...a) => new THREE.Vector3(...a);
 const tube = (pts, r, seg = 40, rad = 8) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V(...p))), seg, r, rad);
 const ball = (r, w = 20, h = 14) => new THREE.SphereGeometry(r, w, h);
 
 /* ---------- 선물 상자 ---------- */
-const papers = new THREE.TextureLoader().load(papersURL); papers.colorSpace = THREE.SRGBColorSpace; papers.anisotropy = 4;
+const papers = new THREE.TextureLoader().load(papersURL); papers.colorSpace = THREE.SRGBColorSpace; papers.anisotropy = 12;
 const RIBBON = [0xffd45e, 0xfff4e0, 0xe51a2c, 0x23b35a, 0xf0f6ff, 0xff5c9a];
 function giftGeometry() {
   const parts = [], add = (g, part) => { g = plain(g); g.setAttribute('aPart', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(part), 1)); parts.push(g); };
@@ -46,8 +47,8 @@ export class Gifts {
 const _m = new THREE.Matrix4();
 
 export function makeSnowman() {
-  const g = new THREE.Group(), snow = std(0xeef4ff, .85), coal = std(0x14141a, .5), wood = std(0x4a2f1d, .9), scarf = std(0x168a4a, .85);
-  put(g, ball(1.6, 30, 22), snow, [0, 1.35, 0], [0, 0, 0], [1, .92, 1]); put(g, ball(1.15, 28, 20), snow, [0, 3.35, 0]); put(g, ball(.82, 26, 18), snow, [0, 4.95, 0]);
+  const g = new THREE.Group(), snow = std(0xeef4ff, .9, 0, { bumpMap: detail, bumpScale: 3.2 }), coal = std(0x14141a, .5), wood = std(0x4a2f1d, .9), scarf = std(0x168a4a, .85);
+  put(g, ball(1.6, 64, 44), snow, [0, 1.35, 0], [0, 0, 0], [1, .92, 1]); put(g, ball(1.15, 56, 38), snow, [0, 3.35, 0]); put(g, ball(.82, 48, 32), snow, [0, 4.95, 0]);
   put(g, new THREE.ConeGeometry(.13, .95, 12), std(0xff7a1f, .6), [0, 4.92, 1.15], [Math.PI / 2, 0, 0]);
   for (const s of [-1, 1]) { put(g, ball(.1), coal, [s * .28, 5.2, .72]); put(g, tube([[s * .95, 3.6, 0], [s * 1.8, 4.1, .1], [s * 2.5, 4.7, .1]], .07, 14, 6), wood); put(g, tube([[s * 2.1, 4.35, .1], [s * 2.55, 4.3, .3]], .05, 6, 6), wood); }
   for (let i = -2; i <= 2; i++) put(g, ball(.055, 8, 6), coal, [i * .14, 4.63 + i * i * .035, .77]); for (const y of [2.95, 3.4, 3.85]) put(g, ball(.1), coal, [0, y, 1.1 - Math.abs(y - 3.35) * .25]);

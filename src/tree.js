@@ -31,14 +31,14 @@ export function starGeo(R = 1, inner = .42, thick = .28) {
 function bowGeo() {
   const parts = [];
   for (const s of [-1, 1]) {
-    const l = new THREE.TorusGeometry(.5, .17, 8, 18); l.scale(1, .68, 1.5); l.rotateZ(s * .3); l.translate(s * .56, .12, 0); parts.push(l);
+    const l = new THREE.TorusGeometry(.5, .17, 14, 36); l.scale(1, .68, 1.5); l.rotateZ(s * .3); l.translate(s * .56, .12, 0); parts.push(l);
     const t = new THREE.BoxGeometry(.3, 1.5, .08, 1, 5); t.translate(0, -.75, 0); t.rotateZ(s * .35); t.translate(s * .1, 0, 0); parts.push(t);
   }
   parts.push(new THREE.SphereGeometry(.24, 10, 8)); return mergeGeometries(parts.map(plain));
 }
 function bellGeo() {
-  const g = new THREE.LatheGeometry([[0, .62], [.16, .6], [.3, .45], [.36, .1], [.46, -.2], [.62, -.38], [.6, -.44], [.4, -.3]].map(p => new THREE.Vector2(...p)), 18);
-  const b = new THREE.SphereGeometry(.15, 10, 8); b.translate(0, -.45, 0); return mergeGeometries([plain(g), plain(b)]);
+  const g = new THREE.LatheGeometry([[0, .62], [.16, .6], [.3, .45], [.36, .1], [.46, -.2], [.62, -.38], [.6, -.44], [.4, -.3]].map(p => new THREE.Vector2(...p)), 36);
+  const b = new THREE.SphereGeometry(.15, 16, 12); b.translate(0, -.45, 0); return mergeGeometries([plain(g), plain(b)]);
 }
 
 export function makeTree(uniforms) {
@@ -61,6 +61,19 @@ export function makeTree(uniforms) {
   }
   br.castShadow = br.receiveShadow = true; br.frustumCulled = false; root.add(br);
 
+  /** 원판에만 쓰는 정밀한 쌍둥이. 원래 것은 카메라가 움직일 때와 그림자에만 쓴다 */
+  const fine = (im, geo) => { const f = new THREE.InstancedMesh(geo, im.material, im.count); f.instanceMatrix = im.instanceMatrix; f.instanceColor = im.instanceColor; f.receiveShadow = true; f.frustumCulled = false; f.layers.set(2); im.layers.set(3); root.add(f); };
+  fine(br, branchCard(8, .24, .12));
+  // 원판에는 사이사이를 메우는 잔가지를 더 심는다
+  const N2 = 4200, twig = new THREE.InstancedMesh(branchCard(5, .3, .14), leaf, N2);
+  for (let i = 0; i < N2; i++) {
+    const u = (i + rand()) / N2, t = Math.min(.985, lerp(1 - Math.sqrt(1 - u), u, .18)), a = i * GOLD + 1.1 + rand() * .6, R = radius(t) * (.90 + rand() * .13), droop = lerp(.5, .1, t) + (rand() - .5) * .6, L = Math.min(lerp(4.6, 1.2, Math.pow(t, .8)) * (.75 + rand() * .5), R * .9), r0 = R - L * Math.cos(droop);
+    e.set((rand() - .5) * 1.7, (rand() - .5) * .9, -droop); q.setFromEuler(e); q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a));
+    twig.setMatrixAt(i, m.compose(new THREE.Vector3(Math.cos(a) * r0, TREE.base + t * TREE.h + L * Math.sin(droop) * .8, Math.sin(a) * r0), q, new THREE.Vector3(L, L, L * .9)));
+    const k = .7 + rand() * .55; twig.setColorAt(i, col.setRGB(k * (.9 + rand() * .25), k, k * (.85 + rand() * .3)));
+  }
+  twig.receiveShadow = true; twig.frustumCulled = false; twig.layers.set(2); root.add(twig);
+
   // 장식 배치 도우미
   const scatter = (geo, mat, n, size, colors, place) => {
     const im = new THREE.InstancedMesh(geo, mat, n);
@@ -73,9 +86,10 @@ export function makeTree(uniforms) {
     im.castShadow = true; im.frustumCulled = false; root.add(im); return im;
   };
   const ball = mergeGeometries([plain(new THREE.SphereGeometry(1, 16, 11)), plain(new THREE.CylinderGeometry(.2, .24, .28, 10).translate(0, 1.05, 0))]);
+  const orb = mergeGeometries([plain(new THREE.SphereGeometry(1, 40, 28)), plain(new THREE.CylinderGeometry(.2, .24, .28, 20).translate(0, 1.05, 0)), plain(new THREE.TorusGeometry(.13, .03, 8, 18).translate(0, 1.28, 0))]);
   const gem = [0xe01224, 0xe01224, 0xffb521, 0xffb521, 0x1c63ff, 0xd9e6f5, 0xe02a8a, 0x19b563, 0x8a35e8];
-  scatter(ball, std(0xffffff, .13, .82, { envMapIntensity: 1.7 }), 420, (r, t) => lerp(1.05, .42, t) * (.65 + r * .6), gem);
-  scatter(ball, std(0xffffff, .5, .55, { envMapIntensity: 1.3 }), 240, (r, t) => lerp(.85, .38, t) * (.65 + r * .5), gem, 1.3);
+  fine(scatter(ball, std(0xffffff, .10, .82, { envMapIntensity: 1.7 }), 420, (r, t) => lerp(1.05, .42, t) * (.65 + r * .6), gem), orb);
+  fine(scatter(ball, std(0xffffff, .42, .55, { envMapIntensity: 1.3 }), 240, (r, t) => lerp(.85, .38, t) * (.65 + r * .5), gem, 1.3), orb);
   const cane = candyCane(); scatter(cane.geo, cane.mat, 70, (r, t) => lerp(1.15, .6, t), null, 2.1);
   scatter(starGeo(), std(0xffc53a, .25, .85, { emissive: 0xff9a14, emissiveIntensity: .55, flatShading: true }), 95, (r, t) => lerp(1.35, .6, t) * (.8 + r * .4), null, .7);
   scatter(bowGeo(), std(0xd30d22, .42, .1, { emissive: 0x5c0008, emissiveIntensity: .5 }), 75, (r, t) => lerp(1.5, .7, t), null, 3.3);
@@ -89,8 +103,8 @@ export function makeTree(uniforms) {
     if (i < S) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
   }
   const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); rg.setIndex(idx); rg.computeVertexNormals();
-  const satin = glowTexture((g, s) => { g.fillStyle = '#c80f22'; g.fillRect(0, 0, s, s); g.fillStyle = '#ffce55'; g.fillRect(0, 0, s, s * .16); g.fillRect(0, s * .84, s, s * .16); }, 64); satin.wrapS = THREE.RepeatWrapping;
-  const ribbon = put(root, rg, std(0xffffff, .34, .35, { map: satin, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: satin, emissiveIntensity: .28 })); ribbon.castShadow = true;
+  const satin = glowTexture((g, s) => { g.fillStyle = '#c80f22'; g.fillRect(0, 0, s, s); g.fillStyle = '#ffce55'; g.fillRect(0, 0, s, s * .16); g.fillRect(0, s * .84, s, s * .16); }, 256); satin.anisotropy = 8; satin.wrapS = THREE.RepeatWrapping;
+  const ribbon = put(root, rg, std(0xffffff, .52, .12, { map: satin, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: satin, emissiveIntensity: .28 })); ribbon.castShadow = true;
 
   // 금구슬 줄
   const beads = 2400, bm = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 6, 5), std(0xffc648, .18, .95, { envMapIntensity: 2, emissive: 0xff8c1a, emissiveIntensity: .18 }), beads);
@@ -98,7 +112,7 @@ export function makeTree(uniforms) {
     const t = .015 + Math.pow(i / beads, 1.18) * .94, a = -t * 8 * TAU, p = surf(t, a, 1.02), s = lerp(.27, .12, t);
     p[1] -= Math.abs(Math.sin(a * 5)) * lerp(1.5, .3, t); bm.setMatrixAt(i, m.makeScale(s, s, s).setPosition(...p));
   }
-  bm.frustumCulled = false; root.add(bm);
+  bm.frustumCulled = false; root.add(bm); fine(bm, new THREE.SphereGeometry(1, 16, 12));
 
   // 꼬마전구: 색은 AssemblyScript가 매 프레임 채운다
   const B = 7600, bp = new Float32Array(B * 3), bs = new Float32Array(B), info = new Float32Array(B * 4);
@@ -130,8 +144,9 @@ export function makeTree(uniforms) {
   }, 512);
   const burst = halo(0xffc25e, 38, .75, rays), aura = halo(0xffa53a, 30, .55); top.add(burst, aura); root.add(top);
 
+  for (const o of [bulbs, dust, burst, aura]) o.layers.set(1);
   return {
     root, bulbs: { count: B, info, color: bc }, leaf,
-    update(t) { star.parent.children[0].rotation.y = star.parent.children[1].rotation.y = t * .55; burst.material.rotation = Math.sin(t * .2) * .12; const k = 1 + .08 * Math.sin(t * 2.1) + .05 * Math.sin(t * 5.3); burst.scale.setScalar(38 * k); aura.scale.setScalar(30 * k); },
+    update(t) { burst.material.rotation = Math.sin(t * .2) * .12; const k = 1 + .08 * Math.sin(t * 2.1) + .05 * Math.sin(t * 5.3); burst.scale.setScalar(38 * k); aura.scale.setScalar(30 * k); },
   };
 }

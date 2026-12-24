@@ -35,7 +35,7 @@ function sculptBody(land, layers) {
   // 앞섶과 자락, 깃의 흰 털
   w.path([[0, 3.42, .41], [0, 3.1, .55], [0, 2.8, .80], [0, 2.46, .90], [0, 2.1, .875], [0, 1.7, .80]], [.1, .1, .1, .1, .1, .1], WHITE, { k: .02 }).ring([0, 1.6, .07], .79, .72, .125, WHITE, { k: .03 }).ring([0, 3.52, .0], .36, .35, .125, WHITE, { k: .04, rot: [.16, 0, 0] });
   w.band([0, 2.2, .11], .885, .81, .125, .05, LEATHER, { k: .012, rot: [.05, 0, 0] });
-  const lo = [-2.45, -.06, -.95], hi = [2.45, 3.86, 1.16]; return [furry(w.bake(land, lo, hi, .036), layers), furry(w.bake(land, lo, hi, .066), 2)];
+  const lo = [-2.45, -.06, -.95], hi = [2.45, 3.86, 1.16]; return [furry(w.bake(land, lo, hi, .036), layers), furry(w.bake(land, lo, hi, .05), 4)];
 }
 
 function sculptHead(land, layers) {
@@ -61,7 +61,7 @@ function sculptHead(land, layers) {
   // 모자: 접혀 옆으로 늘어진 벨벳
   w.path([[0, 4.46, -.02], [.05, 4.72, -.06], [.2, 4.93, -.12], [.43, 4.93, -.17], [.6, 4.72, -.18]], [.375, .275, .18, .115, .06], hat, { k: .09, fold: .035 });
   w.ring([0, 4.475, -.01], .335, .36, .088, mat(0xf4f1ec, .95, .085), { k: .02, rot: [-.12, 0, 0] }).blob([.65, 4.58, -.18], [.115, .115, .115], mat(0xf6f3ee, .95, .10), { k: .02 });
-  const lo = [-.56, 2.9, -.56], hi = [.9, 5.2, .76]; return [furry(w.bake(land, lo, hi, .024), layers), furry(w.bake(land, lo, hi, .046), 2)];
+  const lo = [-.56, 2.9, -.56], hi = [.9, 5.2, .76]; return [furry(w.bake(land, lo, hi, .024), layers), furry(w.bake(land, lo, hi, .034), 4)];
 }
 
 function eyeMap() {
@@ -73,9 +73,9 @@ function eyeMap() {
 }
 
 export function makeSanta(land, layers) {
-  const skin = flesh({ comb: [0, -1, .1], density: 30 }), { frame, bones, hang } = rigged(sculptBody(land, layers), skin, BONES, { 2: SPREAD, 4: -SPREAD }), root = new THREE.Group(); root.add(frame);
+  const skin = flesh({ comb: [0, -1, .1], density: 64, strand: [1, .26, 1] }), { frame, bones, hang } = rigged(sculptBody(land, layers), skin, BONES, { 2: SPREAD, 4: -SPREAD }), root = new THREE.Group(); root.add(frame);
   const body = hang(0), head = hang(1), gold = std(0xe2b04a, .2, 1, { envMapIntensity: 1.7 });
-  const [fine, rough] = sculptHead(land, layers + 2), face = new THREE.Mesh(fine, flesh({ comb: [0, -1, .15], density: 52, lie: 1.15 })), face2 = new THREE.Mesh(rough, face.material); face.castShadow = face.receiveShadow = true; twin(face, face2);
+  const [fine, rough] = sculptHead(land, layers + 2), face = new THREE.Mesh(fine, flesh({ comb: [0, -1, .15], density: 96, strand: [1, .22, 1], lie: 1.15 })), face2 = new THREE.Mesh(rough, face.material); face.castShadow = face.receiveShadow = true; twin(face, face2);
   const eye = new THREE.MeshPhysicalMaterial({ map: eyeMap(), roughness: .12, clearcoat: 1, clearcoatRoughness: .04 });
   for (const s of [-1, 1]) put(head, ball(.064), eye, [s * .128, 4.192, .314], [0, s * .03, 0]);
   for (const s of [-1, 1]) put(head, ball(.0085, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), [s * .128 - .016, 4.215, .374]);

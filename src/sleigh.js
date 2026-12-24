@@ -90,7 +90,7 @@ export function makeSleigh(land, leaf, layers, weak) {
   w.blob([0, 0, 0], [.42, .5, .42], f, { k: .06 }).blob([.12, -.02, 0], [.33, .4, .3], pale, { k: .05 }).blob([.03, .72, 0], [.36, .35, .38], f, { k: .06 }).blob([.31, .64, 0], [.17, .14, .16], pale, { k: .04 }).blob([.46, .69, 0], [.05, .04, .06], nose, { k: .01 });
   for (const q of [-1, 1]) w.blob([0, 1.02, q * .28], [.08, .14, .14], f, { k: .04 }).blob([.06, 1.02, q * .28], [.05, .08, .08], pale, { k: .02 }).limb([.05, .25, q * .4], [.42, -.02, q * .5], .15, .13, f, { k: .06 }).limb([.12, -.36, q * .24], [.62, -.42, q * .34], .17, .16, f, { k: .06 }).blob([.77, -.4, q * .35], [.04, .1, .1], pale, { k: .02 }).blob([.35, .8, q * .13], [.035, .04, .035], nose, { k: .008 });
   w.ring([.02, .42, 0], .27, .27, .06, mat(0xb01020, .6, 0, 1), { k: .01 });
-  const bear = new THREE.Mesh(furry(w.bake(land, [-.6, -.75, -.8], [.95, 1.3, .8], .04), Math.max(4, layers - 2)), flesh({ comb: [0, -1, 0], density: 34 })); bear.position.set(-.85, 5.0, -.8); bear.rotation.y = .3; bear.scale.setScalar(.8); bear.castShadow = true; root.add(bear);
+  const bear = new THREE.Mesh(furry(w.bake(land, [-.6, -.75, -.8], [.95, 1.3, .8], .04), Math.max(4, layers - 2)), flesh({ comb: [0, -1, 0], density: 70 })); bear.position.set(-.85, 5.0, -.8); bear.rotation.y = .3; bear.scale.setScalar(.8); bear.castShadow = true; root.add(bear);
 
   // 난간을 따라 두른 전나무 화환, 붉은 열매, 꼬마전구
   const top = []; for (let i = 44; i < 97; i++) top.push(outline[i]); const N = weak ? 300 : 460, m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), line = new THREE.CatmullRomCurve3(top.map(p => V(p.x, p.y, 0)));
@@ -108,7 +108,7 @@ export function makeSleigh(land, leaf, layers, weak) {
 }
 
 export function makeRig(land, leaf, weak) { // 썰매 + 순록 네 마리 + 고삐 + 산타
-  const root = new THREE.Group(), layers = weak ? 6 : 14, sleigh = makeSleigh(land, leaf, layers, weak), santa = makeSanta(land, layers), deer = [], leather = std(0x4a0e14, .5), brass = std(0xd9a441, .24, 1);
+  const root = new THREE.Group(), layers = weak ? 10 : 16, sleigh = makeSleigh(land, leaf, layers, weak), santa = makeSanta(land, layers), deer = [], leather = std(0x4a0e14, .5), brass = std(0xd9a441, .24, 1);
   root.add(sleigh, santa.root);
   [[8.0, 1.05, 0, 1], [8.0, -1.05, 0, .86], [12.0, 1.05, 0, .92], [12.0, -1.05, 1, 1.06]].forEach(([x, z, rud, tone], i) => { const d = makeDeer(land, layers, !!rud, tone); d.root.position.set(x, 0, z); d.phase = i * 1.3; root.add(d.root); deer.push(d); });
   const reins = new THREE.Group();
@@ -124,5 +124,5 @@ export function makeRig(land, leaf, weak) { // 썰매 + 순록 네 마리 + 고�
   for (let i = 0; i < 3; i++) { pool(under, -2.6 + i * 2.6, 0, 7, 5.4); for (const z of [-1.32, 1.32]) pool(under, -2.6 + i * 2.4, z, 5, .9); }
   for (const d of deer) { const { x, z } = d.root.position; pool(under, x - .1, z, 4.4, 2.2); for (const [a, b] of [[.72, .22], [.72, -.22], [-.86, .2], [-.86, -.2]]) pool(under, x + a, z + b, .9, .7); }
   const foot = new THREE.Group(); pool(foot, 0, .1, 3.4, 2.6); for (const s of [-1, 1]) pool(foot, s * .43, .15, 1, 1.5); santa.root.add(foot); root.add(under);
-  return { root, sleigh, santa, deer, shade };
+  return { root, sleigh, reins, santa, deer, shade, pools: [under, foot] };
 }

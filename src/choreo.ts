@@ -52,6 +52,7 @@ export class Choreo {
       .add(() => this.go('rest'));
   }
 
+  statue = false;
   update(t: number, dt: number): void {
     const { root, santa: s, deer } = this.rig, k = this.hop.k, sit = ease(.35, 1, k);
     // 산타: 옆에 서서 손을 흔들다가, 폴짝 뛰어 썰매에 앉는다
@@ -71,7 +72,7 @@ export class Choreo {
     s.armL.rotation.set(THREE.MathUtils.lerp(-.12, -1.15, sit), 0, THREE.MathUtils.lerp(-.38, -.12, sit));
     s.head.rotation.set(-.05 + breathe * .02, Math.sin(t * .6) * .16 * (1 - sit), wave * .025 * (1 - sit));
 
-    deer.forEach((d, i) => {
+    if (!this.statue) deer.forEach((d, i) => { // 가까이 볼 때는 사슴도 원판에 그려 두므로 가만히 선다
       const g = this.gallop, w = t * 9.5 + d.phase;
       d.legs.forEach((l, j) => {
         const f = j < 2 ? 0 : Math.PI * .85, side = j % 2 ? .5 : 0;

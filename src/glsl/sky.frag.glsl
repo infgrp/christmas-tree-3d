@@ -31,5 +31,5 @@ void main(){
   vec3 moon=vec3(1.05,1.0,.9)*(1.25-.55*smoothstep(.42,.68,fbm2(q*2.2+4.)));
   col+=vec3(.42,.55,.95)*(pow(max(m,0.),900.)*.55+pow(max(m,0.),60.)*.16);
   col=mix(col,moon,disc);
-  gl_FragColor=vec4(col,1.);
+  gl_FragColor=vec4(col,0.); // 알파 0 = 하늘이 보이는 자리
 }

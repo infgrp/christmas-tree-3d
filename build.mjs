@@ -16,7 +16,7 @@ async function step(name, src, out, job) {
 mkdirSync('gen', { recursive: true });
 
 await Promise.all([
-  step('Rust', ['rust/src/lib.rs', 'rust/src/sculpt.rs', 'rust/Cargo.toml'], ['gen/winter.wasm'], async () => {
+  step('Rust', ['rust/src/lib.rs', 'rust/src/sculpt.rs', 'rust/src/relief.rs', 'rust/Cargo.toml'], ['gen/winter.wasm'], async () => {
     await run('cargo', ['build', '--release', '--target', 'wasm32-unknown-unknown', '--manifest-path', 'rust/Cargo.toml', '--target-dir', 'target']);
     copyFileSync('target/wasm32-unknown-unknown/release/winter.wasm', 'gen/winter.wasm');
   }),
@@ -27,12 +27,12 @@ await Promise.all([
     const m = wabt.parseWat('stars.wat', readFileSync('wat/stars.wat', 'utf8')); m.validate();
     writeFileSync('gen/stars.wasm', m.toBinary({}).buffer);
   }),
-  step('Python', ['python/bake.py'], ['gen/branch.png', 'gen/papers.png', 'gen/music.mp3'], () => run('python', ['python/bake.py', 'gen'])),
+  step('Python', ['python/bake.py'], ['gen/branch.webp', 'gen/papers.webp', 'gen/music.mp3'], () => run('python', ['python/bake.py', 'gen'])),
 ]);
 
 const js = await esbuild.build({
   entryPoints: ['src/main.js'], bundle: true, write: false, format: 'esm', target: 'es2022', minify: true, charset: 'utf8',
-  legalComments: 'eof', loader: { '.wasm': 'binary', '.glsl': 'text', '.png': 'dataurl', '.mp3': 'dataurl' },
+  legalComments: 'eof', loader: { '.wasm': 'binary', '.glsl': 'text', '.webp': 'dataurl', '.mp3': 'dataurl' },
 });
 const html = readFileSync('src/index.html', 'utf8')
   .replace('/*CSS*/', () => readFileSync('src/style.css', 'utf8'))

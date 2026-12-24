@@ -51,11 +51,15 @@ export function furry(g, layers) {
   out.setAttribute('aShell', new THREE.BufferAttribute(sh, 1)); out.setIndex(new THREE.BufferAttribute(idx, 1)); return out;
 }
 
+const grain = (() => { // 화소마다 난수를 셈하는 대신 미리 만들어 둔 입체 노이즈를 읽는다
+  const N = 64, d = new Uint8Array(N * N * N * 4); let s = 20251224; for (let i = 0; i < d.length; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; d[i] = s >>> 16; }
+  const t = new THREE.Data3DTexture(d, N, N, N); t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+})();
 /** 한 재질로 털, 살, 천, 가죽을 모두 그린다. comb은 털이 눕는 방향 */
 export function flesh({ comb = [0, -1, 0], density = 34, lie = .9, strand = [1, .34, 1] } = {}) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .8 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: .8, alphaToCoverage: true });
   m.onBeforeCompile = s => {
-    s.uniforms.uComb = { value: new THREE.Vector3(...comb).normalize() }; s.uniforms.uDens = { value: new THREE.Vector3(...strand).multiplyScalar(density) }; s.uniforms.uFine = { value: density * .9 }; s.uniforms.uLie = { value: lie };
+    s.uniforms.tGrain = { value: grain }; s.uniforms.uComb = { value: new THREE.Vector3(...comb).normalize() }; s.uniforms.uDens = { value: new THREE.Vector3(...strand).multiplyScalar(density) }; s.uniforms.uFine = { value: density * .9 }; s.uniforms.uLie = { value: lie };
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
       attribute float aShell; attribute vec3 aMat; uniform vec3 uComb; uniform float uLie; varying vec3 vBase; varying vec3 vMat; varying float vSh;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -66,10 +70,11 @@ export function flesh({ comb = [0, -1, 0], density = 34, lie = .9, strand = [1, 
       .replace('#include <color_fragment>', `#include <color_fragment>
         float hairy=smoothstep(.006,.02,vMat.y), clump=n3(vBase*9.), fine=n3(vBase*uFine);
         if(vSh>0.){
-          vec3 q=vBase*uDens; q+=1.1*vec3(n3(q*.45),n3(q*.45+7.),n3(q*.45+13.));
+          vec3 q=vBase*uDens; q+=1.6*grain(q*.31)+.7*grain(q*.9);
           vec3 id=floor(q); float r=h13(id), tall=.45+.55*r;
-          if(hairy<.4||vSh>tall*(.72+.45*clump)||length(fract(q)-.5)>.66*(1.-vSh*.62)) discard;
-          diffuseColor.rgb*=mix(.55,1.18,vSh)*(.86+.28*r);
+          float edge=.66*(1.-vSh*.62)-length(fract(q)-.5), aa=fwidth(edge)*.8+.02;
+          float cover=smoothstep(-aa,aa,edge)*step(vSh,tall*(.72+.45*clump))*step(.4,hairy); if(cover<.1) discard; diffuseColor.a=cover;
+          diffuseColor.rgb*=mix(.50,1.20,vSh)*(.80+.34*r)*(.86+.28*n3(vBase*3.1));
         } else diffuseColor.rgb*=mix(.93+.14*fine,.55+.2*fine,hairy);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(vMat.x+(fine-.5)*.12,.06,1.);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

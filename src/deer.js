@@ -43,7 +43,7 @@ function sculptDeer(land, layers) {
     w.limb([-1.03, 1.02, h], [-.95, .44, h], .07, .056, leg, L).blob([-.95, .4, h], [.077, .08, .07], sock, L).limb([-.94, .38, h], [-.87, .2, h], .058, .07, sock, L);
     for (const t of [-1, 1]) w.limb([-.855, .17, h + t * .036], [-.8, .06, h + t * .042], .058, .062, hoof, { k: .012, bone: b + 1 });
   }
-  const lo = [-1.6, -.08, -.86], hi = [2.22, 5.12, .86]; return [furry(w.bake(land, lo, hi, .038), layers), furry(w.bake(land, lo, hi, .068), 2)];
+  const lo = [-1.6, -.08, -.86], hi = [2.22, 5.12, .86]; return [furry(w.bake(land, lo, hi, .038), layers), furry(w.bake(land, lo, hi, .054), 4)];
 }
 
 function blanketMap() { // 붉은 안장 담요: 눈꽃과 금빛 가장자리
@@ -51,11 +51,11 @@ function blanketMap() { // 붉은 안장 담요: 눈꽃과 금빛 가장자리
   g.fillStyle = '#8e0c18'; g.fillRect(0, 0, 512, 256); g.strokeStyle = '#e0b050'; g.lineWidth = 9; g.strokeRect(16, 16, 480, 224); g.lineWidth = 3; g.strokeRect(32, 32, 448, 192);
   g.strokeStyle = '#f3dfae'; g.lineCap = 'round';
   for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { const x = 76 + i * 72, y = 88 + j * 80; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 24, y + Math.sin(a) * 24); for (const s of [-.5, .5]) { g.moveTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13); g.lineTo(x + Math.cos(a + s) * 22, y + Math.sin(a + s) * 22); } g.stroke(); } }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 12; return t;
 }
 
 export function makeDeer(land, layers, rudolph, tone) {
-  shared ??= { geo: sculptDeer(land, layers), skin: flesh({ comb: [-1, -.55, 0], density: 40, strand: [.36, .62, 1] }), map: blanketMap(), leather: std(0x5a1016, .48, .05), brass: std(0xd9a441, .24, 1, { envMapIntensity: 1.6 }), eye: new THREE.MeshPhysicalMaterial({ color: 0x120a06, roughness: .06, clearcoat: 1 }) };
+  shared ??= { geo: sculptDeer(land, layers), skin: flesh({ comb: [-1, -.55, 0], density: 104, strand: [.30, .62, 1] }), map: blanketMap(), leather: std(0x5a1016, .48, .05), brass: std(0xd9a441, .24, 1, { envMapIntensity: 1.6 }), eye: new THREE.MeshPhysicalMaterial({ color: 0x120a06, roughness: .06, clearcoat: 1 }) };
   const skin = shared.skin.clone(); skin.onBeforeCompile = shared.skin.onBeforeCompile; skin.color.setScalar(tone);
   const { frame, bones, hang } = rigged(shared.geo, skin, BONES), root = new THREE.Group(); root.add(frame);
   const body = hang(0), neck = hang(1), head = hang(2), { leather, brass, eye } = shared;

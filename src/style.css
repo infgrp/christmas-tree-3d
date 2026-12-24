@@ -5,6 +5,7 @@ body{margin:0;background:#081233;color:#fff4e2;font:16px/1.4 "Gowun Dodum","Malg
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
 #three{touch-action:none;cursor:grab}#three:active{cursor:grabbing}
 #babylon{pointer-events:none}
+#veil{position:fixed;inset:0;background:radial-gradient(#fff,#dbe7ff);opacity:0;pointer-events:none;transition:opacity .36s}#veil.on{opacity:1}
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 form{position:fixed;left:clamp(12px,2vw,28px);top:clamp(12px,2vw,24px);width:min(400px,calc(100vw - 24px))}
 label{display:block;margin:0 0 6px 4px;text-shadow:0 1px 8px #050b24,0 0 2px #050b24}
@@ -19,11 +20,22 @@ button:focus-visible{outline:3px solid #ffd58a;outline-offset:2px}
 button[aria-pressed=true]{background:#a30f1fe6;border-color:#ffd58a}
 #fly,form button{background:#b01222;border-color:#ffcf6e}#fly:hover,form button:hover{background:#cc1a2c}
 button:disabled{opacity:.6;cursor:default}
-form,nav{transition:opacity .8s;opacity:0}.ready form,.ready nav{opacity:1}
+form,nav{transition:opacity .8s;opacity:0}.ready:not(.away) form,.ready:not(.away) nav{opacity:1}
 .bare form,.bare nav{opacity:0!important;pointer-events:none}.bare nav *,.bare form *{visibility:hidden}
 #load{position:fixed;inset:0;z-index:2;display:grid;place-content:center;gap:16px;justify-items:center;background:#081233;transition:opacity 1.4s,visibility 1.4s;padding:24px;text-align:center}
 #load p{margin:0;font-size:18px}#load div{width:min(260px,70vw);height:3px;background:#ffffff26;overflow:hidden}
 #bar{display:block;height:100%;background:#ffce6a;transform:scaleX(0);transform-origin:left;transition:transform .3s}
 .ready #load{opacity:0;visibility:hidden}.failed #load div{display:none}
+/* 16:9 화면(TV, 모니터): 글자와 버튼이 화면 높이를 따라 커지고, TV가 잘라 내는 가장자리를 비워 둔다 */
+@media(min-aspect-ratio:3/2) and (min-height:500px){
+  body{font-size:clamp(16px,2.05vh,48px)}
+  form{left:4vw;top:4.5vh;width:25em}
+  nav{bottom:4.5vh;gap:.5em;max-width:92vw}
+  form div{gap:.5em}
+  input,button{min-height:2.7em;border-radius:1.4em;padding:0 1.05em}
+  #load p{font-size:1.15em}#load div{width:16em;height:.2em}
+  button:focus-visible,input:focus-visible{outline-width:.2em;outline-offset:.15em}
+}
+.away form,.away nav{opacity:0;pointer-events:none}.away,.away #three{cursor:none}
 @media(max-width:600px){button{padding:0 13px;font-size:15px}nav{gap:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
