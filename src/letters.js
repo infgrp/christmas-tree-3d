@@ -8,6 +8,7 @@ import { starGeo, TREE, radius } from './tree.js';
 const EM = 256, PAD = 40, LOCAL = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif';
 const WEB = `${EM}px "Black Han Sans",${LOCAL}`, BOLD = `900 ${EM}px ${LOCAL}`; // 웹 글꼴이 막히면 컴퓨터의 굵은 글꼴
 export const MAX_TEXT = 60;
+const SIZE = 2 / 3; // 글자 크기 배율
 const split = s => typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter('ko').segment(s)].map(x => x.segment) : [...s];
 
 export function makeLetters(land, scene) {
@@ -52,7 +53,7 @@ export function makeLetters(land, scene) {
 
     const word = chars.map(c => c === ' ' ? { w: .42 } : glyph(c)), W = word.reduce((a, g) => a + g.w, 0), gap = 1.5;
     // 한 바퀴에 들어가면 고리로 되풀이하고, 길면 위에서 아래로 나선을 그린다
-    const R = 23.5, turn = TAU * R, one = turn / (W + gap), more = one / Math.ceil(one / 6.8), fit = more > 5.4 ? more : Math.min(6.8, one), spiral = fit < 4.7, S = spiral ? 4.7 : fit;
+    const R = 23.5, turn = TAU * R, one = turn / (W + gap), more = one / Math.ceil(one / 6.8), fit = more > 5.4 ? more : Math.min(6.8, one), S = Math.max(4.7, fit) * SIZE, spiral = one < S;
     const copies = spiral ? 1 : Math.max(1, Math.floor(turn / ((W + gap) * S) + 1e-6)), rest = spiral ? gap : turn / copies / S - W; // 남는 자리는 별이 차지한다
     const pitch = S * 1.5, top = spiral ? 31 + W * S / (TAU * 20) * pitch / 2 : 33;
     let a = 0;
